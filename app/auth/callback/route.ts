@@ -34,8 +34,11 @@ export async function GET(request: NextRequest) {
       return res;
     }
 
-    // 3. Local role — Wiki Docs owns its own roles. Existing users keep their
-    //    role; new users start as READER (the App Admin can promote to EDITOR).
+    // 3. Local role — Wiki Docs owns its own roles, synchronized with the
+    //    portal: a user the app matrix marks APP_ADMIN (or a central
+    //    SUPER_ADMIN) is promoted to ADMIN here at sign-in. Existing local
+    //    roles are otherwise kept; new users start as READER.
+    const isAdmin = access.role === "APP_ADMIN" || user.role === "SUPER_ADMIN";
     const localUser = await prisma.appUser.upsert({
       where: { username: user.username },
       update: {
@@ -44,6 +47,7 @@ export async function GET(request: NextRequest) {
         email: user.email,
         // Keep the primary role fresh from the SSO — publish policy depends on it.
         primaryRole: user.primaryRole ?? user.role ?? undefined,
+        ...(isAdmin ? { role: "ADMIN" } : {}),
       },
       create: {
         ssoUserId: user.sub,
@@ -51,7 +55,7 @@ export async function GET(request: NextRequest) {
         name: user.name,
         email: user.email,
         primaryRole: user.primaryRole ?? user.role ?? null,
-        role: "READER",
+        role: isAdmin ? "ADMIN" : "READER",
       },
     });
 
