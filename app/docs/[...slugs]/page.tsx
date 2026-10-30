@@ -173,7 +173,7 @@ export default async function DocsPage({
           </span>
         )}
         <span style={{ marginLeft: mayPublish ? "0.5rem" : "auto", display: "flex", gap: "0.5rem" }}>
-          <a className="iipe-btn ghost" style={{ padding: "0.35rem 0.8rem" }} href={apiPath(`/docs/${fullPath}/activity`)}>
+          <a className="iipe-btn ghost" style={{ padding: "0.35rem 0.8rem" }} href={apiPath(`${fullPath}/activity`)}>
             Activity
           </a>
         </span>
