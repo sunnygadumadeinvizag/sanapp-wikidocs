@@ -1,5 +1,37 @@
+import { randomBytes } from "node:crypto";
 import { prisma } from "./prisma";
 import type { AppUserSession } from "./session";
+
+export const SHORT_ID_RE = /^[a-z0-9]{10}$/i;
+export const SHORT_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+export function generateShortId(): string {
+  let out = "";
+  while (out.length < 10) {
+    const buf = randomBytes(16);
+    for (let i = 0; i < buf.length && out.length < 10; i++) {
+      // 252 = 7 * 36 ensures uniform modulo distribution
+      if (buf[i] < 252) out += SHORT_ID_ALPHABET[buf[i] % 36];
+    }
+  }
+  return out;
+}
+
+export async function createUniqueShortId(): Promise<string> {
+  for (let i = 0; i < 20; i++) {
+    const shortId = generateShortId();
+    const existing = await prisma.wikiPage.findUnique({
+      where: { shortId },
+      select: { id: true },
+    });
+    if (!existing) return shortId;
+  }
+  throw new Error("Could not allocate a unique page shortId");
+}
+
+export function pageCanonicalPath(shortId: string, sectionSlugs: string[], pageSlug: string): string {
+  return "/" + [shortId.toLowerCase(), ...sectionSlugs, pageSlug].join("/");
+}
 
 /** A viewer is either null (anonymous) or a signed-in session. */
 export type Viewer = Pick<AppUserSession, "username" | "role" | "primaryRole"> | null;
@@ -114,6 +146,7 @@ export async function buildTree(viewer: Viewer) {
   function pageToNode(p: (typeof sections)[number]["pages"][number]) {
     return {
       id: p.id,
+      shortId: p.shortId,
       slug: p.slug,
       title: p.title,
       status: p.status,
@@ -183,6 +216,20 @@ export type ResolvedTarget =
   | { kind: "page"; page: NonNullable<Awaited<ReturnType<typeof findPageByPath>>>; sectionSlugs: string[] }
   | { kind: "section"; sectionId: string; sectionSlugs: string[] }
   | null;
+
+export async function findPageByShortId(rawShortId: string) {
+  const normalized = rawShortId.trim().toLowerCase();
+  if (!SHORT_ID_RE.test(normalized)) return null;
+  return prisma.wikiPage.findUnique({
+    where: { shortId: normalized },
+    include: {
+      section: true,
+      currentVersion: true,
+      publishedBy: { select: { name: true } },
+      createdBy: { select: { name: true } },
+    },
+  });
+}
 
 async function findPageByPath(sectionId: string, slug: string) {
   return prisma.wikiPage.findUnique({

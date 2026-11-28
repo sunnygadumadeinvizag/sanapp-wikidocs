@@ -42,7 +42,7 @@ export default async function EditPagePage({
     .map((u) => ({ username: u.username, name: u.name, primaryRole: u.primaryRole }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
-  const docsPath = apiPath(`/docs/${[...chain, page.slug].join("/")}`);
+  const docsPath = apiPath(`/${[page.shortId, ...chain, page.slug].join("/")}`);
 
   return (
     <WikiShell me={me} active="home">
@@ -54,6 +54,7 @@ export default async function EditPagePage({
       <PageEditor
         mode="edit"
         pageId={page.id}
+        shortId={page.shortId}
         sections={sections}
         users={users}
         status={page.status}

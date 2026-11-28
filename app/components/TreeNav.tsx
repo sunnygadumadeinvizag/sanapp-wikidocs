@@ -8,7 +8,7 @@ export type TreeNode = {
   name: string;
   slug: string;
   description?: string | null;
-  pages: { id: string; slug: string; title: string; status: string }[];
+  pages: { id: string; shortId: string; slug: string; title: string; status: string }[];
   children: TreeNode[];
 };
 
@@ -58,7 +58,7 @@ function SectionNode({ node, path, depth }: { node: TreeNode; path: string[]; de
             <a
               key={p.id}
               className="wiki-tree-page"
-              href={apiPath(`/docs/${[...path, node.slug, p.slug].join("/")}`)}
+              href={apiPath(`/${[p.shortId, ...path, node.slug, p.slug].join("/")}`)}
             >
               {p.title}
               {p.status === "DRAFT" && <span className="wiki-draft-badge">draft</span>}

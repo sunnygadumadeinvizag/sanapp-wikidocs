@@ -31,6 +31,7 @@ export async function GET(
   return NextResponse.json({
     page: {
       id: page.id,
+      shortId: page.shortId,
       title: page.title,
       slug: page.slug,
       sectionId: page.sectionId,

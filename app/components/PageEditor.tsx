@@ -454,6 +454,7 @@ function PeoplePicker({
 export function PageEditor({
   mode,
   pageId,
+  shortId: initialShortId,
   initial,
   sections,
   users,
@@ -466,6 +467,7 @@ export function PageEditor({
 }: {
   mode: "new" | "edit";
   pageId?: string;
+  shortId?: string;
   initial?: Partial<{
     title: string;
     slug: string;
@@ -489,6 +491,7 @@ export function PageEditor({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [sectionId, setSectionId] = useState(initial?.sectionId ?? sections[0]?.id ?? "");
   const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [currentShortId, setCurrentShortId] = useState(initialShortId ?? "");
   const [slugTouched, setSlugTouched] = useState(false);
   const [visibility, setVisibility] = useState(initial?.visibility ?? "AUTHENTICATED");
   const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? []);
@@ -526,7 +529,7 @@ export function PageEditor({
   const isPublished = status === "PUBLISHED";
   const stats = useMemo(() => contentStats(content), [content]);
   const outline = useMemo(() => outlineOf(content), [content]);
-  const pagePath = `/docs/${[...(sec?.slugChain ?? sectionPath ?? []), effectiveSlug].join("/")}`;
+  const pagePath = `/${[currentShortId || "<10-char-id>", ...(sec?.slugChain ?? sectionPath ?? []), effectiveSlug].join("/")}`;
 
   const snapshot = JSON.stringify([
     title,
@@ -877,6 +880,7 @@ export function PageEditor({
     const submittedSummary = summary.trim();
     try {
       let id = pageId ?? createdIdRef.current ?? undefined;
+      let resolvedShortId = currentShortId;
       if (!id && mode === "new") {
         const createRes = await fetch(apiPath("/api/pages"), {
           method: "POST",
@@ -901,6 +905,8 @@ export function PageEditor({
           return;
         }
         id = createData.page.id;
+        resolvedShortId = createData.page.shortId ?? resolvedShortId;
+        if (resolvedShortId) setCurrentShortId(resolvedShortId);
         createdIdRef.current = id ?? null;
       }
       if (!id) return;
@@ -930,6 +936,11 @@ export function PageEditor({
         return;
       }
 
+      if (data?.page?.shortId) {
+        resolvedShortId = data.page.shortId;
+        setCurrentShortId(data.page.shortId);
+      }
+
       setBaseline(submitted);
       setSummary("");
       setStatus(action === "publish" ? "PUBLISHED" : status);
@@ -939,7 +950,11 @@ export function PageEditor({
       if (action === "publish") {
         const chain = sec?.slugChain ?? sectionPath ?? [];
         // Bare path: next/navigation adds basePath itself (apiPath here would double it).
-        router.push(`/docs/${[...chain, effectiveSlug].join("/")}`);
+        router.push(
+          resolvedShortId
+            ? `/${[resolvedShortId, ...chain, effectiveSlug].join("/")}`
+            : `/docs/${[...chain, effectiveSlug].join("/")}`
+        );
         router.refresh();
         return;
       }
@@ -1103,9 +1118,11 @@ export function PageEditor({
               <div className="wiki-ed-path">
                 <span className="wiki-meta">Page address</span>
                 <code>{apiPath(pagePath)}</code>
-                <button type="button" className="wiki-ed-mini" onClick={() => void copyLink()}>
-                  Copy link
-                </button>
+                {currentShortId && (
+                  <button type="button" className="wiki-ed-mini" onClick={() => void copyLink()}>
+                    Copy link
+                  </button>
+                )}
               </div>
             </div>
           </section>

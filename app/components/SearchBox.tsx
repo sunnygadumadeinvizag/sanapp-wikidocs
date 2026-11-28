@@ -5,6 +5,7 @@ import { apiPath } from "sanapp-common-ui";
 
 type Hit = {
   id: string;
+  shortId: string;
   title: string;
   sectionName: string;
   sectionPath: string[];
@@ -79,7 +80,7 @@ export function SearchBox() {
           {hits.map((h) => (
             <a
               key={h.id}
-              href={apiPath(`/docs/${[...h.sectionPath, h.slug].join("/")}`)}
+              href={apiPath(`/${[h.shortId, ...h.sectionPath, h.slug].join("/")}`)}
               style={{ display: "block", padding: "0.6rem 0.9rem", textDecoration: "none", color: "inherit" }}
               onMouseDown={(e) => e.preventDefault()}
             >

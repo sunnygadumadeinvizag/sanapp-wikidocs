@@ -13,13 +13,16 @@ export async function proxy(request: NextRequest) {
       ? pathname.slice(BASE_PATH.length) || "/"
       : pathname;
 
-  // Public wiki browsing: the home page and /docs/... render for everyone —
-  // the page itself enforces per-page visibility (PUBLIC / AUTHENTICATED /
-  // RESTRICTED) and redirects to SSO only when a page needs a signed-in user.
+  // Public wiki browsing: the home page, /docs/..., and canonical /<shortId>/...
+  // routes render for everyone — the page itself enforces per-page visibility
+  // (PUBLIC / AUTHENTICATED / RESTRICTED) and redirects to SSO only when needed.
+  const firstSeg = p.split("/")[1] ?? "";
+  const isShortIdRoute = /^[a-z0-9]{10}$/i.test(firstSeg);
   const isPublic =
     p === "/" ||
     p === "/docs" ||
     p.startsWith("/docs/") ||
+    isShortIdRoute ||
     p === "/auth/callback" ||
     p === "/access-denied" ||
     p === "/api" ||

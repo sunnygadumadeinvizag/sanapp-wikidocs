@@ -1,7 +1,21 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import type { PageVisibility } from "../src/generated/prisma/enums";
+
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+function generateShortId(): string {
+  let out = "";
+  while (out.length < 10) {
+    const buf = randomBytes(16);
+    for (let i = 0; i < buf.length && out.length < 10; i++) {
+      if (buf[i] < 252) out += ALPHABET[buf[i] % 36];
+    }
+  }
+  return out;
+}
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 const prisma = new PrismaClient({ adapter });
@@ -104,8 +118,13 @@ async function main() {
     });
 
     if (!p) {
+      let shortId = generateShortId();
+      while (await prisma.wikiPage.findUnique({ where: { shortId }, select: { id: true } })) {
+        shortId = generateShortId();
+      }
       p = await prisma.wikiPage.create({
         data: {
+          shortId,
           sectionId: args.sectionId,
           title: args.title,
           slug: args.slug,

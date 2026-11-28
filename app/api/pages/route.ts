@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAppSession } from "@/lib/session";
-import { canViewPage, canPublishInSection, getPolicy, slugify, sectionChain } from "@/lib/wiki";
+import { canViewPage, canPublishInSection, createUniqueShortId, getPolicy, slugify, sectionChain } from "@/lib/wiki";
 import { audit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
             OR: [
               { title: { contains: q, mode: "insensitive" } },
               { slug: { contains: q, mode: "insensitive" } },
+              { shortId: { contains: q, mode: "insensitive" } },
               // Full-text: match inside the current version's markdown body too.
               { currentVersion: { content: { contains: q, mode: "insensitive" } } },
             ],
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
         : content.slice(0, 160);
     visible.push({
       id: p.id,
+      shortId: p.shortId,
       title: p.title,
       slug: p.slug,
       visibility: p.visibility,
@@ -92,8 +94,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "slug_exists", slug: existing.slug }, { status: 409 });
   }
 
+  const shortId = await createUniqueShortId();
   const page = await prisma.wikiPage.create({
     data: {
+      shortId,
       sectionId,
       title: title.trim(),
       slug,
@@ -123,8 +127,8 @@ export async function POST(request: NextRequest) {
     action: "CREATE_PAGE",
     targetType: "PAGE",
     targetId: page.id,
-    details: { title: page.title, section: section.name },
+    details: { title: page.title, section: section.name, shortId: page.shortId },
   });
 
-  return NextResponse.json({ page: { id: page.id, slug: page.slug } }, { status: 201 });
+  return NextResponse.json({ page: { id: page.id, shortId: page.shortId, slug: page.slug } }, { status: 201 });
 }
