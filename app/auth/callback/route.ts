@@ -16,7 +16,18 @@ export async function GET(request: NextRequest) {
 
   const storedState = request.cookies.get("wikidocs_oauth_state")?.value;
   if (!code || !state || state !== storedState) {
-    return NextResponse.redirect(new URL(BASE_PATH + "/?error=state_mismatch", publicOrigin));
+    if (!storedState && request.cookies.get("sso_session")?.value) {
+      const existingReturn = request.cookies.get("wikidocs_return_to")?.value ?? "/";
+      const safeRet = existingReturn.startsWith("/") && !existingReturn.startsWith("//") && !existingReturn.includes("..") ? existingReturn : "/";
+      const retryUrl = new URL(`${BASE_PATH}/api/start-oauth`, publicOrigin);
+      retryUrl.searchParams.set("returnTo", safeRet);
+      const retry = NextResponse.redirect(retryUrl);
+      retry.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      return retry;
+    }
+    const errRes = NextResponse.redirect(new URL(BASE_PATH + "/?error=state_mismatch", publicOrigin));
+    errRes.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    return errRes;
   }
 
   try {
@@ -77,8 +88,14 @@ export async function GET(request: NextRequest) {
     // SSO. The return-to cookie stores the path WITHOUT the base path
     // (start-oauth strips it), so prefix it back here.
     const res = NextResponse.redirect(
-      new URL(BASE_PATH + safeReturn, publicOrigin)
+      new URL(
+        BASE_PATH && (safeReturn === BASE_PATH || safeReturn.startsWith(BASE_PATH + "/"))
+          ? safeReturn
+          : BASE_PATH + safeReturn,
+        publicOrigin
+      )
     );
+    res.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.cookies.delete("wikidocs_return_to");
     res.cookies.delete("wikidocs_oauth_state");
     res.cookies.delete("wikidocs_auto_signin");
