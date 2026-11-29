@@ -1044,9 +1044,8 @@ export function PageEditor({
       </div>
 
       <div className="wiki-ed-grid">
-        <div className="wiki-ed-col">
-          {/* ---- Page details ---- */}
-          <section className="wiki-ed-panel">
+        {/* ---- Page details ---- */}
+        <section className="wiki-ed-panel">
             <header className="wiki-ed-panel-head">
               <h2>Page details</h2>
               <p className="wiki-meta">Where the page lives and how people find it.</p>
@@ -1347,37 +1346,8 @@ export function PageEditor({
             </div>
           </section>
 
-          {/* ---- Change summary ---- */}
-          <section className="wiki-ed-panel">
-            <header className="wiki-ed-panel-head">
-              <h2>Change summary</h2>
-              <p className="wiki-meta">Recorded with this version so the history explains itself.</p>
-            </header>
-            <div className="wiki-ed-panel-body">
-              <input
-                className="wiki-search"
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder="e.g. Added troubleshooting section"
-              />
-              <div className="wiki-ed-chips">
-                {SUMMARY_PRESETS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`wiki-ed-chip${summary.trim() === p ? " on" : ""}`}
-                    onClick={() => setSummary((s) => (s.trim() === p ? "" : p))}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* ---- Sidebar ---- */}
-        <aside className="wiki-ed-side">
+        {/* ---- Publishing & Visibility row ---- */}
+        <div className="wiki-ed-bottom-grid">
           <section className="wiki-ed-panel">
             <header className="wiki-ed-panel-head">
               <h2>Who can read this</h2>
@@ -1495,33 +1465,70 @@ export function PageEditor({
             </div>
           </section>
 
-          <section className="wiki-ed-panel">
-            <header className="wiki-ed-panel-head">
-              <h2>Before you publish</h2>
-              <p className="wiki-meta">Drafts can stay incomplete; publishing is what readers see.</p>
-            </header>
-            <div className="wiki-ed-panel-body">
-              <ul className="wiki-ed-checklist">
-                {checks.map((c) => (
-                  <li key={c.label} className={c.ok ? "ok" : c.optional ? "optional" : "todo"}>
-                    <span className="wiki-ed-check-mark">{c.ok ? "✓" : c.optional ? "—" : "!"}</span>
-                    <span className="wiki-ed-check-text">
-                      <strong>{c.label}</strong>
-                      {!c.ok && <span className="wiki-meta">{c.hint}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
+          <div className="wiki-ed-stack">
+            {/* ---- Change summary ---- */}
+            <section className="wiki-ed-panel">
+              <header className="wiki-ed-panel-head">
+                <h2>Change summary</h2>
+                <p className="wiki-meta">Recorded with this version so the history explains itself.</p>
+              </header>
+              <div className="wiki-ed-panel-body">
+                <input
+                  className="wiki-search"
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  placeholder="e.g. Added troubleshooting section"
+                />
+                <div className="wiki-ed-chips">
+                  {SUMMARY_PRESETS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`wiki-ed-chip${summary.trim() === p ? " on" : ""}`}
+                      onClick={() => setSummary((s) => (s.trim() === p ? "" : p))}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
 
-          <section className="wiki-ed-panel">
-            <header className="wiki-ed-panel-head">
-              <h2>Document outline</h2>
-              <p className="wiki-meta">
-                {stats.words} words · ~{stats.readMinutes} min read · {stats.headings} headings
-              </p>
-            </header>
+            {/* ---- Before you publish ---- */}
+            <section className="wiki-ed-panel">
+              <header className="wiki-ed-panel-head">
+                <h2>Before you publish</h2>
+                <p className="wiki-meta">Drafts can stay incomplete; publishing is what readers see.</p>
+              </header>
+              <div className="wiki-ed-panel-body">
+                <ul className="wiki-ed-checklist">
+                  {checks.map((c) => (
+                    <li key={c.label} className={c.ok ? "ok" : c.optional ? "optional" : "todo"}>
+                      <span className="wiki-ed-check-mark">{c.ok ? "✓" : c.optional ? "—" : "!"}</span>
+                      <span className="wiki-ed-check-text">
+                        <strong>{c.label}</strong>
+                        {!c.ok && <span className="wiki-meta">{c.hint}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* ---- Writing Reference row ---- */}
+        <div className="wiki-ed-bottom-grid">
+          <details className="wiki-ed-panel wiki-ed-collapsible" open>
+            <summary className="wiki-ed-panel-head">
+              <div>
+                <h2>Document outline</h2>
+                <p className="wiki-meta">
+                  {stats.words} words · ~{stats.readMinutes} min read · {stats.headings} headings
+                </p>
+              </div>
+              <span className="wiki-ed-chev" aria-hidden>▾</span>
+            </summary>
             <div className="wiki-ed-panel-body">
               {outline.length === 0 ? (
                 <p className="wiki-meta">
@@ -1556,12 +1563,16 @@ export function PageEditor({
                 </ul>
               )}
             </div>
-          </section>
+          </details>
 
-          <section className="wiki-ed-panel">
-            <header className="wiki-ed-panel-head">
-              <h2>Shortcuts &amp; uploads</h2>
-            </header>
+          <details className="wiki-ed-panel wiki-ed-collapsible">
+            <summary className="wiki-ed-panel-head">
+              <div>
+                <h2>Shortcuts &amp; uploads</h2>
+                <p className="wiki-meta">Markdown hotkeys, image paste/drop, and file attachments.</p>
+              </div>
+              <span className="wiki-ed-chev" aria-hidden>▾</span>
+            </summary>
             <div className="wiki-ed-panel-body">
               <dl className="wiki-ed-keys">
                 {SHORTCUTS.map((s) => (
@@ -1572,8 +1583,8 @@ export function PageEditor({
                 ))}
               </dl>
             </div>
-          </section>
-        </aside>
+          </details>
+        </div>
       </div>
 
       <div className="wiki-ed-actions">

@@ -40,29 +40,55 @@
   color: var(--iipe-warning, #9a6b00);
 }
 
-/* ---- Two column layout ---- */
+/* ---- Full-width column flow + bottom reference/settings grids ---- */
 .wiki-ed-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wiki-ed-gap);
+  width: 100%;
+}
+
+.wiki-ed-bottom-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--wiki-ed-gap);
   align-items: start;
 }
 
-.wiki-ed-col,
-.wiki-ed-side {
+.wiki-ed-stack {
   display: flex;
   flex-direction: column;
   gap: var(--wiki-ed-gap);
   min-width: 0;
 }
 
-.wiki-ed-side {
-  position: sticky;
-  top: calc(var(--iipe-header-height, 60px) + 0.75rem);
-  align-self: start;
-  max-height: calc(100vh - var(--iipe-header-height, 60px) - 6rem);
-  overflow-y: auto;
-  padding-right: 2px;
+.wiki-ed-collapsible > summary.wiki-ed-panel-head {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  user-select: none;
+}
+
+.wiki-ed-collapsible > summary.wiki-ed-panel-head::-webkit-details-marker {
+  display: none;
+}
+
+.wiki-ed-collapsible:not([open]) > summary.wiki-ed-panel-head {
+  border-bottom: none;
+}
+
+.wiki-ed-collapsible > summary .wiki-ed-chev {
+  font-size: 0.78rem;
+  color: var(--iipe-muted, #64748b);
+  transition: transform 0.15s ease;
+  flex: none;
+}
+
+.wiki-ed-collapsible[open] > summary .wiki-ed-chev {
+  transform: rotate(180deg);
 }
 
 /* ---- Panels ---- */
@@ -307,8 +333,8 @@
 .wiki-ed-textarea {
   display: block;
   width: 100%;
-  height: 52vh;
-  min-height: 340px;
+  height: 58vh;
+  min-height: 460px;
   padding: 0.9rem 1rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9rem;
@@ -326,8 +352,8 @@
 }
 
 .wiki-ed-preview {
-  height: 52vh;
-  min-height: 340px;
+  height: 58vh;
+  min-height: 460px;
   overflow-y: auto;
   padding: 0.9rem 1.1rem;
   border-left: 1px solid var(--iipe-border, #dde5e2);
@@ -732,14 +758,9 @@
 }
 
 /* ---- Responsive ---- */
-@media (max-width: 1024px) {
-  .wiki-ed-grid {
+@media (max-width: 960px) {
+  .wiki-ed-bottom-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .wiki-ed-side {
-    position: static;
-    max-height: none;
-    overflow: visible;
   }
   .wiki-ed-viewmode {
     margin-left: 0;
