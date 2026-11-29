@@ -1,0 +1,1 @@
+ALTER TABLE "WikiPage" ADD COLUMN IF NOT EXISTS "instituteNetworkOnly" BOOLEAN NOT NULL DEFAULT false;

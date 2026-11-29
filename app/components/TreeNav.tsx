@@ -73,7 +73,13 @@ function SectionNode({ node, path, depth }: { node: TreeNode; path: string[]; de
   );
 }
 
-export function TreeNav({ tree }: { tree: TreeNode[] }) {
+export function TreeNav({
+  tree,
+  onCollapse,
+}: {
+  tree: TreeNode[];
+  onCollapse?: () => void;
+}) {
   const navRef = useRef<HTMLElement | null>(null);
 
   function setAll(open: boolean) {
@@ -81,39 +87,67 @@ export function TreeNav({ tree }: { tree: TreeNode[] }) {
     for (const d of collectSectionDetails(root)) d.open = open;
   }
 
-  if (tree.length === 0) {
-    return <p className="wiki-tree-empty">No sections yet.</p>;
-  }
   return (
     <nav className="wiki-tree" aria-label="Wiki sections" ref={navRef}>
       <div className="wiki-tree-head">
         <a className="wiki-tree-root" href={apiPath("/")}>
           Wiki Docs
         </a>
-        <div className="wiki-tree-actions" role="group" aria-label="Expand or collapse all sections">
-          <button
-            type="button"
-            className="wiki-tree-act"
-            title="Expand all sections"
-            aria-label="Expand all sections"
-            onClick={() => setAll(true)}
-          >
-            ＋
-          </button>
-          <button
-            type="button"
-            className="wiki-tree-act"
-            title="Collapse all sections"
-            aria-label="Collapse all sections"
-            onClick={() => setAll(false)}
-          >
-            −
-          </button>
+        <div className="wiki-tree-actions" role="group" aria-label="Wiki sidebar controls">
+          {tree.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="wiki-tree-act"
+                title="Expand all sections"
+                aria-label="Expand all sections"
+                onClick={() => setAll(true)}
+              >
+                ＋
+              </button>
+              <button
+                type="button"
+                className="wiki-tree-act"
+                title="Collapse all sections"
+                aria-label="Collapse all sections"
+                onClick={() => setAll(false)}
+              >
+                −
+              </button>
+            </>
+          )}
+          {onCollapse && (
+            <button
+              type="button"
+              className="wiki-tree-act"
+              title="Minimize Wiki Docs sidebar"
+              aria-label="Minimize Wiki Docs sidebar"
+              onClick={onCollapse}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <line x1="9" y1="3" x2="9" y2="21" />
+                <path d="M15 9l-3 3 3 3" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
-      {tree.map((n) => (
-        <SectionNode key={n.id} node={n} path={[]} depth={0} />
-      ))}
+      {tree.length === 0 ? (
+        <p className="wiki-tree-empty">No sections yet.</p>
+      ) : (
+        tree.map((n) => <SectionNode key={n.id} node={n} path={[]} depth={0} />)
+      )}
     </nav>
   );
 }

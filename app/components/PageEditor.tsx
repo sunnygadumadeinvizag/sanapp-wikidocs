@@ -473,6 +473,7 @@ export function PageEditor({
     slug: string;
     sectionId: string;
     visibility: string;
+    instituteNetworkOnly: boolean;
     allowedRoles: string[];
     allowedUsers: string[];
     content: string;
@@ -494,6 +495,7 @@ export function PageEditor({
   const [currentShortId, setCurrentShortId] = useState(initialShortId ?? "");
   const [slugTouched, setSlugTouched] = useState(false);
   const [visibility, setVisibility] = useState(initial?.visibility ?? "AUTHENTICATED");
+  const [instituteNetworkOnly, setInstituteNetworkOnly] = useState(Boolean(initial?.instituteNetworkOnly));
   const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? []);
   const [allowedUsers, setAllowedUsers] = useState<string[]>(initial?.allowedUsers ?? []);
   const [content, setContent] = useState(initial?.content ?? "");
@@ -536,6 +538,7 @@ export function PageEditor({
     sectionId,
     effectiveSlug,
     visibility,
+    instituteNetworkOnly,
     [...allowedRoles].sort(),
     [...allowedUsers].sort(),
     content,
@@ -890,6 +893,7 @@ export function PageEditor({
             title,
             content,
             visibility,
+            instituteNetworkOnly,
             allowedRoles,
             allowedUsers,
             slug: effectiveSlug,
@@ -920,6 +924,7 @@ export function PageEditor({
           sectionId,
           content,
           visibility,
+          instituteNetworkOnly,
           allowedRoles,
           allowedUsers,
           changeSummary: submittedSummary || undefined,
@@ -1396,6 +1401,26 @@ export function PageEditor({
                   </button>
                 ))}
               </div>
+
+              <label className={`wiki-ed-net-card${instituteNetworkOnly ? " on" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={instituteNetworkOnly}
+                  onChange={(e) => setInstituteNetworkOnly(e.target.checked)}
+                />
+                <span className="wiki-ed-vis-text">
+                  <strong>Institute network only</strong>
+                  <span className="wiki-meta">
+                    {!instituteNetworkOnly
+                      ? "Allowed from anywhere (subject to the visibility selected above)."
+                      : visibility === "PUBLIC"
+                        ? "Public + Institute network: non-IIPE & anonymous visitors can open this page only while on the IIPE campus network (LAN, Wi-Fi, or VPN). Blocked from the outside internet."
+                        : visibility === "AUTHENTICATED"
+                          ? "Signed-in users + Institute network: signed-in users can open this page only while on the IIPE campus network (LAN, Wi-Fi, or VPN). Blocked from the outside internet."
+                          : "Restricted + Institute network: only listed roles/users can open this page, and only while on the IIPE campus network (LAN, Wi-Fi, or VPN)."}
+                  </span>
+                </span>
+              </label>
 
               {visibility === "RESTRICTED" && (
                 <div className="wiki-ed-access">

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAppSession } from "@/lib/session";
 import { canPublish, canViewPage, diffLines, getPolicy } from "@/lib/wiki";
+import { isNextRequestOnInstituteNetwork } from "@/lib/network";
 import { audit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +16,12 @@ async function viewer() {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const v = await viewer();
   if (!v) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const onInstituteNetwork = isNextRequestOnInstituteNetwork(request);
 
   const { id } = await params;
   const page = await prisma.wikiPage.findUnique({
@@ -27,6 +29,7 @@ export async function GET(
     select: {
       id: true,
       visibility: true,
+      instituteNetworkOnly: true,
       allowedRoles: true,
       allowedUsers: true,
       status: true,
@@ -36,7 +39,7 @@ export async function GET(
 
   // Anyone who may READ the page may see its activity (who changed it);
   // only the App Admin gets the content of each version and the diffs.
-  if (!canViewPage(page, v)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!canViewPage(page, v, onInstituteNetwork)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const isAdmin = v.role === "ADMIN";
 
   const versions = await prisma.wikiPageVersion.findMany({

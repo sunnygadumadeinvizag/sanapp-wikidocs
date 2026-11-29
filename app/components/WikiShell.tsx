@@ -15,7 +15,9 @@ import { verifyAppSession } from "@/lib/session";
 import { centralSessionValid } from "@/lib/sso";
 import { roleLabel } from "@/lib/labels";
 import { buildTree, canPublish, getPolicy } from "@/lib/wiki";
-import { TreeNav, type TreeNode } from "./TreeNav";
+import { isRequestOnInstituteNetwork } from "@/lib/network";
+import type { TreeNode } from "./TreeNav";
+import { WikiLayout } from "./WikiLayout";
 
 const SSO_BASE_URL = process.env.SSO_BASE_URL ?? "http://localhost:3000";
 const MAIN_BASE_URL = process.env.MAIN_BASE_URL ?? "http://localhost:3001";
@@ -53,7 +55,8 @@ export async function WikiShell({
     : null;
   const policy = await getPolicy();
   const mayPublish = canPublish(viewer, policy);
-  const tree: TreeNode[] = (await buildTree(viewer)) as TreeNode[];
+  const onInstituteNetwork = await isRequestOnInstituteNetwork();
+  const tree: TreeNode[] = (await buildTree(viewer, onInstituteNetwork)) as TreeNode[];
   const ssoRole = me?.ssoRole ?? "USER";
   const isSuperAdmin = ssoRole === "SUPER_ADMIN";
   const isAppAdmin = me?.role === "ADMIN";
@@ -127,12 +130,7 @@ export async function WikiShell({
     >
       {me && <SessionGuard channel="sanapp-wikidocs-session" />}
       {me ? (
-        <div className="wiki-layout">
-          <aside className="wiki-rail">
-            <TreeNav tree={tree} />
-          </aside>
-          <main className="wiki-main">{children}</main>
-        </div>
+        <WikiLayout tree={tree}>{children}</WikiLayout>
       ) : (
         <main className="wiki-main">{children}</main>
       )}

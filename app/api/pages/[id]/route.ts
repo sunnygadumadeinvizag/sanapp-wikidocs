@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAppSession } from "@/lib/session";
 import { canViewPage, canPublishInSection, getPolicy, slugify } from "@/lib/wiki";
+import { isNextRequestOnInstituteNetwork } from "@/lib/network";
 import { audit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -15,17 +16,18 @@ async function viewer() {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   const v = await viewer();
+  const onInstituteNetwork = isNextRequestOnInstituteNetwork(request);
   const page = await prisma.wikiPage.findUnique({
     where: { id },
     include: { currentVersion: true, section: true },
   });
   if (!page) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  if (!canViewPage(page, v)) {
+  if (!canViewPage(page, v, onInstituteNetwork)) {
     return NextResponse.json({ error: "not_allowed" }, { status: 403 });
   }
   return NextResponse.json({
@@ -37,6 +39,7 @@ export async function GET(
       sectionId: page.sectionId,
       sectionName: page.section.name,
       visibility: page.visibility,
+      instituteNetworkOnly: page.instituteNetworkOnly,
       allowedRoles: page.allowedRoles,
       allowedUsers: page.allowedUsers,
       status: page.status,
@@ -59,7 +62,7 @@ export async function PATCH(
   const policy = await getPolicy();
   const local = await prisma.appUser.findUnique({ where: { username: v.username } });
   const body = await request.json().catch(() => ({}));
-  const { title, content, changeSummary, visibility, allowedRoles, allowedUsers, slug, sectionId, action } = body as any;
+  const { title, content, changeSummary, visibility, instituteNetworkOnly, allowedRoles, allowedUsers, slug, sectionId, action } = body as any;
 
   const page = await prisma.wikiPage.findUnique({
     where: { id },
@@ -125,6 +128,10 @@ export async function PATCH(
         title: nextTitle,
         slug: nextSlug,
         visibility: visibility ?? page.visibility,
+        instituteNetworkOnly:
+          typeof instituteNetworkOnly === "boolean"
+            ? instituteNetworkOnly
+            : page.instituteNetworkOnly,
         allowedRoles: allowedRoles ?? page.allowedRoles,
         allowedUsers: allowedUsers ?? page.allowedUsers,
         currentVersionId: version.id,
@@ -142,6 +149,7 @@ export async function PATCH(
       details: {
         title: nextTitle,
         version: (page.currentVersion?.version ?? 0) + 1,
+        ...(typeof instituteNetworkOnly === "boolean" ? { instituteNetworkOnly } : {}),
         ...(nextSectionId !== page.sectionId ? { movedFromSectionId: page.sectionId, movedToSectionId: nextSectionId } : {}),
       },
     });

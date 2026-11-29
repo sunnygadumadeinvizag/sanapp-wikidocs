@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAppSession } from "@/lib/session";
 import { canViewAsset } from "@/lib/assets";
+import { isNextRequestOnInstituteNetwork } from "@/lib/network";
 import { canPublish, currentViewer, getPolicy } from "@/lib/wiki";
 
 export const dynamic = "force-dynamic";
@@ -125,7 +126,8 @@ export async function GET(
   //    embeds this file) → serve it, whoever is asking and however they
   //    got here.
   const viewer = await currentViewer();
-  const readable = await canViewAsset(name, viewer, asset);
+  const onInstituteNetwork = isNextRequestOnInstituteNetwork(request);
+  const readable = await canViewAsset(name, viewer, asset, onInstituteNetwork);
 
   if (!readable) {
     // 2. Author preview. A signed-in editor/admin may still fetch drafts and

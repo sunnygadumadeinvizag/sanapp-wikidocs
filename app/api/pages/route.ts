@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { verifyAppSession } from "@/lib/session";
 import { canViewPage, canPublishInSection, createUniqueShortId, getPolicy, slugify, sectionChain } from "@/lib/wiki";
+import { isNextRequestOnInstituteNetwork } from "@/lib/network";
 import { audit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ async function viewer() {
 
 export async function GET(request: NextRequest) {
   const v = await viewer();
+  const onInstituteNetwork = isNextRequestOnInstituteNetwork(request);
   const q = (request.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
   const sectionId = request.nextUrl.searchParams.get("sectionId") ?? "";
 
@@ -41,7 +43,7 @@ export async function GET(request: NextRequest) {
 
   const visible = [];
   for (const p of pages) {
-    if (!canViewPage(p, v)) continue;
+    if (!canViewPage(p, v, onInstituteNetwork)) continue;
     const chain = await sectionChain(p.sectionId);
     const content = p.currentVersion?.content?.replace(/[#*`>\[\]!-]/g, "") ?? "";
     // Show a snippet centred on the first match so text hits have context.
@@ -56,6 +58,7 @@ export async function GET(request: NextRequest) {
       title: p.title,
       slug: p.slug,
       visibility: p.visibility,
+      instituteNetworkOnly: p.instituteNetworkOnly,
       status: p.status,
       sectionName: p.section.name,
       sectionPath: chain,
@@ -72,8 +75,16 @@ export async function POST(request: NextRequest) {
   const policy = await getPolicy();
   const me = v as { username: string; role: string; primaryRole: string; name?: string };
   const body = await request.json().catch(() => ({}));
-  const { sectionId, title, slug: slugInput, content = "", visibility = "AUTHENTICATED", allowedRoles = [], allowedUsers = [] } =
-    body as any;
+  const {
+    sectionId,
+    title,
+    slug: slugInput,
+    content = "",
+    visibility = "AUTHENTICATED",
+    instituteNetworkOnly = false,
+    allowedRoles = [],
+    allowedUsers = [],
+  } = body as any;
 
   if (!sectionId || !title?.trim()) {
     return NextResponse.json({ error: "sectionId and title are required" }, { status: 400 });
@@ -95,6 +106,7 @@ export async function POST(request: NextRequest) {
   }
 
   const shortId = await createUniqueShortId();
+  const networkOnly = Boolean(instituteNetworkOnly);
   const page = await prisma.wikiPage.create({
     data: {
       shortId,
@@ -102,6 +114,7 @@ export async function POST(request: NextRequest) {
       title: title.trim(),
       slug,
       visibility: visibility as any,
+      instituteNetworkOnly: networkOnly,
       allowedRoles,
       allowedUsers,
       status: "DRAFT",
@@ -127,7 +140,7 @@ export async function POST(request: NextRequest) {
     action: "CREATE_PAGE",
     targetType: "PAGE",
     targetId: page.id,
-    details: { title: page.title, section: section.name, shortId: page.shortId },
+    details: { title: page.title, section: section.name, shortId: page.shortId, instituteNetworkOnly: networkOnly },
   });
 
   return NextResponse.json({ page: { id: page.id, shortId: page.shortId, slug: page.slug } }, { status: 201 });

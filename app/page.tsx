@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { apiPath } from "sanapp-common-ui";
 import { verifyAppSession } from "@/lib/session";
 import { buildTree, canPublish, getPolicy } from "@/lib/wiki";
+import { isRequestOnInstituteNetwork } from "@/lib/network";
 import { WikiShell } from "./components/WikiShell";
 import { SearchBox } from "./components/SearchBox";
 
@@ -14,7 +15,8 @@ export default async function HomePage() {
   const viewer = me ? { username: me.username, role: me.role, primaryRole: me.primaryRole } : null;
   const policy = await getPolicy();
   const mayPublish = canPublish(viewer, policy);
-  const tree = await buildTree(viewer);
+  const onInstituteNetwork = await isRequestOnInstituteNetwork();
+  const tree = await buildTree(viewer, onInstituteNetwork);
 
   return (
     <WikiShell me={me} active="home">

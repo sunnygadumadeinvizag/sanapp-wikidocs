@@ -9,6 +9,7 @@ import {
   sectionChain,
   SHORT_ID_RE,
 } from "@/lib/wiki";
+import { isRequestOnInstituteNetwork } from "@/lib/network";
 import {
   PageActivityView,
   RestrictedPageGate,
@@ -40,15 +41,17 @@ export default async function ShortIdPage({
   const me = await verifyAppSession(session);
   const viewer = await currentViewer();
   const policy = await getPolicy();
+  const onInstituteNetwork = await isRequestOnInstituteNetwork();
 
-  // Enforce page visibility before revealing canonical section/page slugs in a redirect.
-  if (!canViewPage(page, viewer)) {
+  // Enforce page visibility (and institute network check) before revealing canonical slugs.
+  if (!canViewPage(page, viewer, onInstituteNetwork)) {
     if (isActivity) notFound();
-    if (!me && page.visibility === "AUTHENTICATED" && page.status !== "DRAFT") {
+    const blockedByNetwork = Boolean(page.instituteNetworkOnly && !onInstituteNetwork && page.status !== "DRAFT");
+    if (!blockedByNetwork && !me && page.visibility === "AUTHENTICATED" && page.status !== "DRAFT") {
       const ret = encodeURIComponent(`${BASE_PATH}/${slugs.join("/")}`);
       redirect(`${APP_BASE_URL}/api/start-oauth?returnTo=${ret}`);
     }
-    return <RestrictedPageGate me={me} page={page} />;
+    return <RestrictedPageGate me={me} page={page} blockedByNetwork={blockedByNetwork} />;
   }
 
   const chain = await sectionChain(page.sectionId);

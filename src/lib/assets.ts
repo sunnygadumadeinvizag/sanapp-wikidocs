@@ -16,6 +16,7 @@ import { canViewPage, type Viewer } from "./wiki";
 type PageRow = {
   status: string;
   visibility: string;
+  instituteNetworkOnly?: boolean;
   allowedRoles: string[];
   allowedUsers: string[];
 };
@@ -35,7 +36,8 @@ type PageRow = {
 export async function canViewAsset(
   storedName: string,
   viewer: Viewer,
-  preloaded?: { page?: PageRow | null } | null
+  preloaded?: { page?: PageRow | null } | null,
+  onInstituteNetwork = false
 ): Promise<boolean> {
   let page: PageRow | null | undefined = preloaded ? (preloaded.page ?? null) : undefined;
   if (page === undefined) {
@@ -45,14 +47,20 @@ export async function canViewAsset(
     });
     page = asset?.page ?? null;
   }
-  if (page && canViewPage(page, viewer)) return true;
+  if (page && canViewPage(page, viewer, onInstituteNetwork)) return true;
 
   // Not (yet) linked to a page — or linked to one this viewer cannot read.
   // Fall back to whoever embeds it in their current body.
   const embedding = await prisma.wikiPage.findMany({
     where: { currentVersion: { content: { contains: storedName } } },
-    select: { status: true, visibility: true, allowedRoles: true, allowedUsers: true },
+    select: {
+      status: true,
+      visibility: true,
+      instituteNetworkOnly: true,
+      allowedRoles: true,
+      allowedUsers: true,
+    },
     take: 25,
   });
-  return embedding.some((p) => canViewPage(p, viewer));
+  return embedding.some((p) => canViewPage(p, viewer, onInstituteNetwork));
 }

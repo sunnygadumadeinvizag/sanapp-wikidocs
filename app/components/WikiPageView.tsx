@@ -13,6 +13,7 @@ import {
   type Policy,
   type Viewer,
 } from "@/lib/wiki";
+import { isRequestOnInstituteNetwork } from "@/lib/network";
 import { visibilityLabel } from "@/lib/labels";
 import { WikiShell } from "./WikiShell";
 import { Markdown } from "./Markdown";
@@ -48,22 +49,32 @@ export async function SectionBreadcrumb({ chain }: { chain: string[] }) {
 export function RestrictedPageGate({
   me,
   page,
+  blockedByNetwork = false,
 }: {
   me: AppUserSession | null;
-  page: Pick<ResolvedPage, "status" | "visibility">;
+  page: Pick<ResolvedPage, "status" | "visibility" | "instituteNetworkOnly">;
+  blockedByNetwork?: boolean;
 }) {
   return (
     <WikiShell me={me} active="home">
-      <div className="iipe-card" style={{ maxWidth: 520, padding: "1.25rem" }}>
-        <h1 style={{ fontSize: "1.2rem", margin: "0 0 0.5rem" }}>This page is restricted</h1>
+      <div className="iipe-card" style={{ maxWidth: 540, padding: "1.25rem" }}>
+        <h1 style={{ fontSize: "1.2rem", margin: "0 0 0.5rem" }}>
+          {blockedByNetwork ? "Institute Network Required" : "This page is restricted"}
+        </h1>
         <p style={{ fontSize: "0.92rem" }}>
-          {page.status === "DRAFT"
-            ? "This page is a draft and has not been published yet."
-            : page.visibility === "RESTRICTED"
-              ? "This page is only visible to specific roles or users."
-              : "You don't have permission to view this page."}
+          {blockedByNetwork
+            ? "This page is restricted to the IIPE Institute Network (campus LAN, campus Wi-Fi, or campus VPN) and cannot be accessed from the outside internet."
+            : page.status === "DRAFT"
+              ? "This page is a draft and has not been published yet."
+              : page.visibility === "RESTRICTED"
+                ? "This page is only visible to specific roles or users."
+                : "You don't have permission to view this page."}
         </p>
-        {!me ? (
+        {blockedByNetwork ? (
+          <p className="wiki-meta">
+            Connect to the IIPE campus network or VPN and reload this page.
+          </p>
+        ) : !me ? (
           <a className="iipe-btn" href={apiPath("/api/start-oauth")}>
             Sign in to view
           </a>
@@ -100,6 +111,14 @@ export function WikiPageView({
       <SectionBreadcrumb chain={chain} />
       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
         <span className={`wiki-badge ${visibilityClass(page.visibility)}`}>{visibilityLabel(page.visibility)}</span>
+        {page.instituteNetworkOnly && (
+          <span
+            className="wiki-badge wiki-badge-network"
+            title="Accessible only from the IIPE campus network, Wi-Fi, or VPN"
+          >
+            Institute Network Only
+          </span>
+        )}
         {page.status === "DRAFT" && <span className="wiki-badge wiki-badge-draft">draft</span>}
         {mayPublish && (
           <span style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
@@ -162,8 +181,9 @@ export async function PageActivityView({ page }: { page: ResolvedPage }) {
   const session = store.get("wikidocs_session")?.value ?? "";
   const me = await verifyAppSession(session);
   const viewer = await currentViewer();
+  const onInstituteNetwork = await isRequestOnInstituteNetwork();
 
-  if (!canViewPage(page, viewer)) notFound();
+  if (!canViewPage(page, viewer, onInstituteNetwork)) notFound();
 
   const chain = await sectionChain(page.sectionId);
   const canonicalPath = pageCanonicalPath(page.shortId, chain, page.slug);

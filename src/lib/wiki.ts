@@ -50,6 +50,7 @@ export async function currentViewer(): Promise<Viewer | null> {
 
 export type PagePolicy = {
   visibility: string;
+  instituteNetworkOnly?: boolean;
   allowedRoles: string[];
   allowedUsers: string[];
   status: string;
@@ -57,12 +58,22 @@ export type PagePolicy = {
 
 /**
  * Level 3 — can this viewer read this page?
- * PUBLIC: anyone (no auth). AUTHENTICATED: any signed-in user.
- * RESTRICTED: app ADMIN or an allowed primary role / username.
- * DRAFT pages are only visible to users who may publish.
+ * - DRAFT pages are never readable via normal view.
+ * - instituteNetworkOnly pages require the client IP to belong to an IIPE
+ *   campus/private/VPN network (10/8, 172.16/12 incl 172.17, 192.168/16, 127/8, ::1),
+ *   combining mutually with PUBLIC, AUTHENTICATED, or RESTRICTED visibility.
+ * - PUBLIC: anyone (no auth). AUTHENTICATED: any signed-in user.
+ * - RESTRICTED: app ADMIN or an allowed primary role / username.
  */
-export function canViewPage(page: PagePolicy, viewer: Viewer): boolean {
+export function canViewPage(
+  page: PagePolicy,
+  viewer: Viewer,
+  onInstituteNetwork = false
+): boolean {
   if (page.status === "DRAFT") {
+    return false;
+  }
+  if (page.instituteNetworkOnly && !onInstituteNetwork) {
     return false;
   }
   if (page.visibility === "PUBLIC") return true;
@@ -131,7 +142,7 @@ export async function getPolicy(): Promise<Policy> {
 }
 
 /** The full section tree (id, name, slug, children, published pages) visible to a viewer. */
-export async function buildTree(viewer: Viewer) {
+export async function buildTree(viewer: Viewer, onInstituteNetwork = false) {
   const sections = await prisma.wikiSection.findMany({
     orderBy: { sortOrder: "asc" },
     include: { pages: { include: { currentVersion: true } } },
@@ -154,7 +165,11 @@ export async function buildTree(viewer: Viewer) {
   }
   function node(s: (typeof sections)[number]): any {
     const pages = s.pages
-      .filter((p) => canViewPage(p, viewer) || (p.status === "DRAFT" && viewer && viewer.role === "ADMIN"))
+      .filter(
+        (p) =>
+          canViewPage(p, viewer, onInstituteNetwork) ||
+          (p.status === "DRAFT" && viewer && viewer.role === "ADMIN")
+      )
       .sort((a, b) => a.title.localeCompare(b.title))
       .map(pageToNode);
     const children = (byParent.get(s.id) ?? []).map(node);

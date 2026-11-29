@@ -111,10 +111,20 @@
 /* ---- Wiki layout: tree rail + content ---- */
 .wiki-layout {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: var(--wiki-rail-width, 250px) minmax(0, 1fr);
   gap: 1.5rem;
   align-items: start;
   width: 100%;
+}
+
+.wiki-layout.wiki-layout-collapsed {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.wiki-layout.wiki-layout-resizing {
+  user-select: none;
+  cursor: col-resize;
 }
 
 .wiki-rail {
@@ -122,8 +132,72 @@
   top: 1rem;
   max-height: calc(100vh - 6rem);
   overflow-y: auto;
+  overflow-x: hidden;
   border-right: 1px solid var(--iipe-border, #e5e7eb);
   padding-right: 0.75rem;
+}
+
+.wiki-rail.collapsed {
+  padding-right: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wiki-rail-collapsed-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.wiki-rail-collapsed-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--iipe-muted, #6b7280);
+  cursor: pointer;
+  user-select: none;
+}
+
+.wiki-rail-collapsed-label:hover {
+  color: var(--iipe-primary, #0b5d4f);
+}
+
+.wiki-rail-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -3px;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  z-index: 5;
+}
+
+.wiki-rail-resize::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.wiki-rail-resize:hover::after,
+.wiki-rail-resize:focus-visible::after,
+.wiki-layout-resizing .wiki-rail-resize::after {
+  background: var(--iipe-primary, #0b5d4f);
+}
+
+.wiki-rail-resize:focus-visible {
+  outline: none;
 }
 
 /* --- Tree: expand/collapse controls ------------------------------------- */
@@ -307,7 +381,43 @@
 .wiki-badge-public { background: rgba(46, 160, 67, 0.15); color: #1a7f37; }
 .wiki-badge-auth { background: rgba(9, 105, 218, 0.14); color: #0969da; }
 .wiki-badge-restricted { background: rgba(207, 34, 46, 0.12); color: #cf222e; }
+.wiki-badge-network { background: rgba(15, 118, 110, 0.14); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.25); }
 .wiki-badge-draft { background: rgba(217, 164, 65, 0.22); color: #8a6110; }
+
+[data-theme="dark"] .wiki-badge-network {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.3);
+}
+
+.wiki-ed-net-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--iipe-border, #dde5e2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.wiki-ed-net-card:hover {
+  border-color: var(--iipe-primary, #0b5d4f);
+}
+
+.wiki-ed-net-card.on {
+  border-color: var(--iipe-primary, #0b5d4f);
+  background: var(--iipe-primary-light, #e7efed);
+  box-shadow: inset 0 0 0 1px var(--iipe-primary, #0b5d4f);
+}
+
+.wiki-ed-net-card input[type="checkbox"] {
+  margin-top: 0.2rem;
+  accent-color: var(--iipe-primary, #0b5d4f);
+  cursor: pointer;
+  flex: none;
+}
 
 .wiki-search {
   width: 100%;
@@ -324,13 +434,15 @@
 }
 
 @media (max-width: 900px) {
-  .wiki-layout {
+  .wiki-layout,
+  .wiki-layout.wiki-layout-collapsed {
     display: flex;
     flex-direction: column;
     gap: 1.2rem;
     width: 100%;
   }
-  .wiki-rail {
+  .wiki-rail,
+  .wiki-rail.collapsed {
     position: static;
     width: 100%;
     max-height: 240px;
@@ -338,6 +450,18 @@
     border-bottom: 1px solid var(--iipe-border, #e5e7eb);
     padding-right: 0;
     padding-bottom: 0.75rem;
+    align-items: stretch;
+  }
+  .wiki-rail-resize {
+    display: none;
+  }
+  .wiki-rail-collapsed-bar {
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+  .wiki-rail-collapsed-label {
+    writing-mode: horizontal-tb;
+    transform: none;
   }
   .wiki-main {
     width: 100%;

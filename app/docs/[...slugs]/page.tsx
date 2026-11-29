@@ -12,6 +12,7 @@ import {
   resolvePath,
   sectionChain,
 } from "@/lib/wiki";
+import { isRequestOnInstituteNetwork } from "@/lib/network";
 import { visibilityLabel } from "@/lib/labels";
 import { WikiShell } from "../../components/WikiShell";
 import {
@@ -40,6 +41,7 @@ export default async function DocsPage({
   const me = await verifyAppSession(session);
   const viewer = await currentViewer();
   const policy = await getPolicy();
+  const onInstituteNetwork = await isRequestOnInstituteNetwork();
 
   const target = await resolvePath(resolveSlugs);
   if (!target) notFound();
@@ -57,7 +59,7 @@ export default async function DocsPage({
     const chain = await sectionChain(section.id);
     const mayPublish = canPublishInSection(viewer, section, policy);
     const visiblePages = section.pages
-      .filter((p) => canViewPage(p, viewer) || (p.status === "DRAFT" && viewer?.role === "ADMIN"))
+      .filter((p) => canViewPage(p, viewer, onInstituteNetwork) || (p.status === "DRAFT" && viewer?.role === "ADMIN"))
       .sort((a, b) => a.title.localeCompare(b.title));
 
     return (
@@ -106,9 +108,14 @@ export default async function DocsPage({
                   <span style={{ fontWeight: 700 }}>{p.title}</span>
                   {p.status === "DRAFT" && <span className="wiki-badge wiki-badge-draft">draft</span>}
                 </div>
-                <span className={`wiki-badge ${visibilityClass(p.visibility)}`} style={{ marginTop: 6 }}>
-                  {visibilityLabel(p.visibility)}
-                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap", marginTop: 6 }}>
+                  <span className={`wiki-badge ${visibilityClass(p.visibility)}`}>
+                    {visibilityLabel(p.visibility)}
+                  </span>
+                  {p.instituteNetworkOnly && (
+                    <span className="wiki-badge wiki-badge-network">Institute Network</span>
+                  )}
+                </div>
               </a>
             ))}
           </div>
@@ -119,13 +126,14 @@ export default async function DocsPage({
 
   // ---- Legacy /docs/... page URL -> redirect to permanent /<shortId>/... ----
   const page = target.page;
-  if (!canViewPage(page, viewer)) {
+  if (!canViewPage(page, viewer, onInstituteNetwork)) {
     if (isActivity) notFound();
-    if (!me && page.visibility === "AUTHENTICATED" && page.status !== "DRAFT") {
+    const blockedByNetwork = Boolean(page.instituteNetworkOnly && !onInstituteNetwork && page.status !== "DRAFT");
+    if (!blockedByNetwork && !me && page.visibility === "AUTHENTICATED" && page.status !== "DRAFT") {
       const ret = encodeURIComponent(fullPath);
       redirect(`${APP_BASE_URL}/api/start-oauth?returnTo=${ret}`);
     }
-    return <RestrictedPageGate me={me} page={page} />;
+    return <RestrictedPageGate me={me} page={page} blockedByNetwork={blockedByNetwork} />;
   }
 
   const chain = await sectionChain(page.sectionId);

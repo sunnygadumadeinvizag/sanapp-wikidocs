@@ -78,9 +78,10 @@ model WikiPage {
   shortId          String         @unique
   sectionId        String
   section          WikiSection    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  title            String
-  slug             String
-  visibility       PageVisibility @default(AUTHENTICATED)
+  title                String
+  slug                 String
+  visibility           PageVisibility @default(AUTHENTICATED)
+  instituteNetworkOnly Boolean        @default(false)
   // RESTRICTED: who may read. App ADMIN always passes.
   allowedRoles     String[]       @default([]) // SSO primary roles
   allowedUsers     String[]       @default([]) // usernames
