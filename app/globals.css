@@ -1,27 +1,46 @@
 /* Wiki Docs specific styles (the platform look comes from sanapp-common-ui). */
 
 .wiki-prose {
-  line-height: 1.7;
-  font-size: 0.95rem;
-  color: var(--iipe-text, inherit);
+  line-height: 1.72;
+  font-size: 0.9625rem;
+  color: var(--iipe-text-secondary, #334155);
   word-wrap: break-word;
 }
 
 .wiki-prose h1 {
-  font-size: 1.6rem;
-  margin: 0 0 0.75rem;
-  border-bottom: 1px solid var(--iipe-border, #e5e7eb);
-  padding-bottom: 0.4rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--iipe-text, #0f172a);
+  margin: 0 0 1rem;
+  border-bottom: 1px solid var(--iipe-border, #e2e8f0);
+  padding-bottom: 0.55rem;
 }
 
 .wiki-prose h2 {
   font-size: 1.25rem;
-  margin: 1.4rem 0 0.5rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--iipe-text, #0f172a);
+  margin: 1.6rem 0 0.6rem;
 }
 
 .wiki-prose h3 {
   font-size: 1.05rem;
-  margin: 1.1rem 0 0.4rem;
+  font-weight: 600;
+  color: var(--iipe-text, #0f172a);
+  margin: 1.25rem 0 0.45rem;
+}
+
+.wiki-prose strong {
+  color: var(--iipe-text, #0f172a);
+  font-weight: 600;
+}
+
+.wiki-prose hr {
+  border: none;
+  border-top: 1px solid var(--iipe-border, #e2e8f0);
+  margin: 1.5rem 0;
 }
 
 .wiki-prose p {
@@ -39,23 +58,26 @@
 }
 
 .wiki-prose a {
-  color: var(--iipe-primary, #0b5d4f);
+  color: var(--iipe-primary, #004499);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .wiki-prose code {
-  background: rgba(128, 128, 128, 0.14);
-  border-radius: 4px;
-  padding: 0.1rem 0.35rem;
-  font-size: 0.86em;
+  background: var(--iipe-surface-subtle, #f8fafc);
+  border: 1px solid var(--iipe-border, #e2e8f0);
+  color: var(--iipe-text, #0f172a);
+  border-radius: 5px;
+  padding: 0.12rem 0.38rem;
+  font-size: 0.84em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .wiki-prose pre {
-  background: rgba(128, 128, 128, 0.1);
+  background: var(--iipe-surface-subtle, #f8fafc);
+  border: 1px solid var(--iipe-border, #e2e8f0);
   border-radius: 8px;
-  padding: 0.8rem 1rem;
+  padding: 0.9rem 1.1rem;
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -64,6 +86,7 @@
 
 .wiki-prose pre code {
   background: none;
+  border: none;
   padding: 0;
 }
 
