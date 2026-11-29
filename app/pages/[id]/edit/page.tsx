@@ -69,6 +69,7 @@ export default async function EditPagePage({
           sectionId: page.sectionId,
           visibility: page.visibility,
           instituteNetworkOnly: page.instituteNetworkOnly,
+          showActivity: page.showActivity,
           allowedRoles: page.allowedRoles,
           allowedUsers: page.allowedUsers,
           content: page.currentVersion?.content ?? "",

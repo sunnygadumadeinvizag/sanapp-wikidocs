@@ -474,6 +474,7 @@ export function PageEditor({
     sectionId: string;
     visibility: string;
     instituteNetworkOnly: boolean;
+    showActivity: boolean;
     allowedRoles: string[];
     allowedUsers: string[];
     content: string;
@@ -496,6 +497,7 @@ export function PageEditor({
   const [slugTouched, setSlugTouched] = useState(false);
   const [visibility, setVisibility] = useState(initial?.visibility ?? "AUTHENTICATED");
   const [instituteNetworkOnly, setInstituteNetworkOnly] = useState(Boolean(initial?.instituteNetworkOnly));
+  const [showActivity, setShowActivity] = useState(Boolean(initial?.showActivity));
   const [allowedRoles, setAllowedRoles] = useState<string[]>(initial?.allowedRoles ?? []);
   const [allowedUsers, setAllowedUsers] = useState<string[]>(initial?.allowedUsers ?? []);
   const [content, setContent] = useState(initial?.content ?? "");
@@ -539,6 +541,7 @@ export function PageEditor({
     effectiveSlug,
     visibility,
     instituteNetworkOnly,
+    showActivity,
     [...allowedRoles].sort(),
     [...allowedUsers].sort(),
     content,
@@ -894,6 +897,7 @@ export function PageEditor({
             content,
             visibility,
             instituteNetworkOnly,
+            showActivity,
             allowedRoles,
             allowedUsers,
             slug: effectiveSlug,
@@ -925,6 +929,7 @@ export function PageEditor({
           content,
           visibility,
           instituteNetworkOnly,
+          showActivity,
           allowedRoles,
           allowedUsers,
           changeSummary: submittedSummary || undefined,
@@ -1418,6 +1423,22 @@ export function PageEditor({
                         : visibility === "AUTHENTICATED"
                           ? "Signed-in users + Institute network: signed-in users can open this page only while on the IIPE campus network (LAN, Wi-Fi, or VPN). Blocked from the outside internet."
                           : "Restricted + Institute network: only listed roles/users can open this page, and only while on the IIPE campus network (LAN, Wi-Fi, or VPN)."}
+                  </span>
+                </span>
+              </label>
+
+              <label className={`wiki-ed-net-card${showActivity ? " on" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={showActivity}
+                  onChange={(e) => setShowActivity(e.target.checked)}
+                />
+                <span className="wiki-ed-vis-text">
+                  <strong>Show activity to readers</strong>
+                  <span className="wiki-meta">
+                    {showActivity
+                      ? "Activity button and edit change log are visible on this page."
+                      : "Disabled by default — tick to show the Activity log button to readers."}
                   </span>
                 </span>
               </label>

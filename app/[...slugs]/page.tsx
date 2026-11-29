@@ -69,6 +69,7 @@ export default async function ShortIdPage({
   }
 
   if (isActivity) {
+    if (!page.showActivity && viewer?.role !== "ADMIN") notFound();
     return <PageActivityView page={page} />;
   }
 

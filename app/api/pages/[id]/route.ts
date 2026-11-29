@@ -40,6 +40,7 @@ export async function GET(
       sectionName: page.section.name,
       visibility: page.visibility,
       instituteNetworkOnly: page.instituteNetworkOnly,
+      showActivity: page.showActivity,
       allowedRoles: page.allowedRoles,
       allowedUsers: page.allowedUsers,
       status: page.status,
@@ -62,7 +63,7 @@ export async function PATCH(
   const policy = await getPolicy();
   const local = await prisma.appUser.findUnique({ where: { username: v.username } });
   const body = await request.json().catch(() => ({}));
-  const { title, content, changeSummary, visibility, instituteNetworkOnly, allowedRoles, allowedUsers, slug, sectionId, action } = body as any;
+  const { title, content, changeSummary, visibility, instituteNetworkOnly, showActivity, allowedRoles, allowedUsers, slug, sectionId, action } = body as any;
 
   const page = await prisma.wikiPage.findUnique({
     where: { id },
@@ -132,6 +133,10 @@ export async function PATCH(
           typeof instituteNetworkOnly === "boolean"
             ? instituteNetworkOnly
             : page.instituteNetworkOnly,
+        showActivity:
+          typeof showActivity === "boolean"
+            ? showActivity
+            : page.showActivity,
         allowedRoles: allowedRoles ?? page.allowedRoles,
         allowedUsers: allowedUsers ?? page.allowedUsers,
         currentVersionId: version.id,

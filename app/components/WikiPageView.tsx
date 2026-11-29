@@ -125,16 +125,15 @@ export function WikiPageView({
             <a className="iipe-btn secondary" style={{ padding: "0.35rem 0.8rem" }} href={apiPath(`/pages/${page.id}/edit`)}>
               Edit
             </a>
-            <a className="iipe-btn ghost" style={{ padding: "0.35rem 0.8rem" }} href={apiPath(`/pages/${page.id}/history`)}>
-              History
+          </span>
+        )}
+        {page.showActivity && (
+          <span style={{ marginLeft: mayPublish ? "0.5rem" : "auto", display: "flex", gap: "0.5rem" }}>
+            <a className="iipe-btn ghost" style={{ padding: "0.35rem 0.8rem" }} href={apiPath(`${canonicalPath}/activity`)}>
+              Activity
             </a>
           </span>
         )}
-        <span style={{ marginLeft: mayPublish ? "0.5rem" : "auto", display: "flex", gap: "0.5rem" }}>
-          <a className="iipe-btn ghost" style={{ padding: "0.35rem 0.8rem" }} href={apiPath(`${canonicalPath}/activity`)}>
-            Activity
-          </a>
-        </span>
       </div>
 
       <Markdown content={content} />
@@ -184,6 +183,7 @@ export async function PageActivityView({ page }: { page: ResolvedPage }) {
   const onInstituteNetwork = await isRequestOnInstituteNetwork();
 
   if (!canViewPage(page, viewer, onInstituteNetwork)) notFound();
+  if (!page.showActivity && viewer?.role !== "ADMIN") notFound();
 
   const chain = await sectionChain(page.sectionId);
   const canonicalPath = pageCanonicalPath(page.shortId, chain, page.slug);

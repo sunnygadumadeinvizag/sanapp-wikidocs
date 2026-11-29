@@ -136,6 +136,10 @@ export default async function DocsPage({
     return <RestrictedPageGate me={me} page={page} blockedByNetwork={blockedByNetwork} />;
   }
 
+  if (isActivity && !page.showActivity && viewer?.role !== "ADMIN") {
+    notFound();
+  }
+
   const chain = await sectionChain(page.sectionId);
   const targetPath = pageCanonicalPath(page.shortId, chain, page.slug);
   redirect(isActivity ? `${targetPath}/activity` : targetPath);

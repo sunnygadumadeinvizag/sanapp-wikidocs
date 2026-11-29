@@ -82,6 +82,7 @@ model WikiPage {
   slug                 String
   visibility           PageVisibility @default(AUTHENTICATED)
   instituteNetworkOnly Boolean        @default(false)
+  showActivity         Boolean        @default(false)
   // RESTRICTED: who may read. App ADMIN always passes.
   allowedRoles     String[]       @default([]) // SSO primary roles
   allowedUsers     String[]       @default([]) // usernames

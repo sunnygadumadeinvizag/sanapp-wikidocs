@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
     content = "",
     visibility = "AUTHENTICATED",
     instituteNetworkOnly = false,
+    showActivity = false,
     allowedRoles = [],
     allowedUsers = [],
   } = body as any;
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
 
   const shortId = await createUniqueShortId();
   const networkOnly = Boolean(instituteNetworkOnly);
+  const activityEnabled = Boolean(showActivity);
   const page = await prisma.wikiPage.create({
     data: {
       shortId,
@@ -115,6 +117,7 @@ export async function POST(request: NextRequest) {
       slug,
       visibility: visibility as any,
       instituteNetworkOnly: networkOnly,
+      showActivity: activityEnabled,
       allowedRoles,
       allowedUsers,
       status: "DRAFT",

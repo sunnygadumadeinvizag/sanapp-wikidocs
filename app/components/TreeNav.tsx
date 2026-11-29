@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { apiPath } from "sanapp-common-ui";
 
 export type TreeNode = {
@@ -17,17 +17,61 @@ function collectSectionDetails(root: HTMLElement | null): HTMLDetailsElement[] {
   return Array.from(root.querySelectorAll<HTMLDetailsElement>("details.wiki-tree-details"));
 }
 
-function SectionNode({ node, path, depth }: { node: TreeNode; path: string[]; depth: number }) {
+function filterTree(nodes: TreeNode[], rawQuery: string): TreeNode[] {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return nodes;
+
+  const out: TreeNode[] = [];
+  for (const n of nodes) {
+    const secMatches =
+      n.name.toLowerCase().includes(q) || n.slug.toLowerCase().includes(q);
+    const matchingPages = n.pages.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        p.shortId.toLowerCase().includes(q)
+    );
+    const matchingChildren = filterTree(n.children, rawQuery);
+
+    if (secMatches) {
+      out.push({
+        ...n,
+        pages: matchingPages.length > 0 ? matchingPages : n.pages,
+        children: matchingChildren.length > 0 ? matchingChildren : n.children,
+      });
+    } else if (matchingPages.length > 0 || matchingChildren.length > 0) {
+      out.push({
+        ...n,
+        pages: matchingPages,
+        children: matchingChildren,
+      });
+    }
+  }
+  return out;
+}
+
+function SectionNode({
+  node,
+  path,
+  depth,
+  forceOpen,
+}: {
+  node: TreeNode;
+  path: string[];
+  depth: number;
+  forceOpen?: boolean;
+}) {
   const sectionHref = apiPath(`/docs/${[...path, node.slug].join("/")}`);
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(depth < 2);
+  const isOpen = forceOpen || open;
   const isEmpty = node.pages.length === 0 && node.children.length === 0;
 
   return (
     <div className="wiki-tree-section">
       <details
         className="wiki-tree-details"
-        open={open}
+        open={isOpen}
         ref={detailsRef}
         onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
       >
@@ -35,9 +79,9 @@ function SectionNode({ node, path, depth }: { node: TreeNode; path: string[]; de
           <button
             type="button"
             className="wiki-tree-toggle"
-            aria-expanded={open}
-            aria-label={open ? `Collapse ${node.name}` : `Expand ${node.name}`}
-            title={open ? `Collapse ${node.name}` : `Expand ${node.name}`}
+            aria-expanded={isOpen}
+            aria-label={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
+            title={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -48,7 +92,7 @@ function SectionNode({ node, path, depth }: { node: TreeNode; path: string[]; de
               }
             }}
           >
-            {open ? "−" : "+"}
+            {isOpen ? "−" : "+"}
           </button>
           <a href={sectionHref}>{node.name}</a>
           {isEmpty && <span className="wiki-tree-count" title="Empty section">0</span>}
@@ -65,7 +109,13 @@ function SectionNode({ node, path, depth }: { node: TreeNode; path: string[]; de
             </a>
           ))}
           {node.children.map((c) => (
-            <SectionNode key={c.id} node={c} path={[...path, node.slug]} depth={depth + 1} />
+            <SectionNode
+              key={c.id}
+              node={c}
+              path={[...path, node.slug]}
+              depth={depth + 1}
+              forceOpen={forceOpen}
+            />
           ))}
         </div>
       </details>
@@ -81,6 +131,9 @@ export function TreeNav({
   onCollapse?: () => void;
 }) {
   const navRef = useRef<HTMLElement | null>(null);
+  const [query, setQuery] = useState("");
+  const visibleTree = useMemo(() => filterTree(tree, query), [tree, query]);
+  const searching = query.trim().length > 0;
 
   function setAll(open: boolean) {
     const root = navRef.current;
@@ -143,10 +196,59 @@ export function TreeNav({
           )}
         </div>
       </div>
-      {tree.length === 0 ? (
-        <p className="wiki-tree-empty">No sections yet.</p>
+
+      {tree.length > 0 && (
+        <div className="wiki-tree-search-wrap">
+          <svg
+            className="wiki-tree-search-icon"
+            width="13"
+            height="13"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search sections & pages…"
+            aria-label="Search sections and pages"
+            className="wiki-tree-search"
+          />
+          {query && (
+            <button
+              type="button"
+              className="wiki-tree-search-clear"
+              aria-label="Clear sidebar search"
+              onClick={() => setQuery("")}
+            >
+              ×
+            </button>
+          )}
+        </div>
+      )}
+
+      {visibleTree.length === 0 ? (
+        <p className="wiki-tree-empty">
+          {searching ? "No matching sections or pages." : "No sections yet."}
+        </p>
       ) : (
-        tree.map((n) => <SectionNode key={n.id} node={n} path={[]} depth={0} />)
+        visibleTree.map((n) => (
+          <SectionNode
+            key={n.id}
+            node={n}
+            path={[]}
+            depth={0}
+            forceOpen={searching}
+          />
+        ))
       )}
     </nav>
   );

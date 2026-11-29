@@ -13,9 +13,9 @@ import { TreeNav, type TreeNode } from "./TreeNav";
 
 const COLLAPSED_KEY = "iipe.wiki.rail.collapsed";
 const WIDTH_KEY = "iipe.wiki.rail.width";
-const DEFAULT_WIDTH = 250;
-const MIN_WIDTH = 170;
-const MAX_WIDTH = 460;
+const DEFAULT_WIDTH = 260;
+const MIN_WIDTH = 180;
+const MAX_WIDTH = 520;
 
 function clamp(v: number): number {
   return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, v));
@@ -73,6 +73,7 @@ export function WikiLayout({
 
   function onResizeStart(e: ReactPointerEvent<HTMLElement>) {
     if (collapsed) return;
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { startX: e.clientX, startWidth: widthRef.current };
     setResizing(true);
@@ -116,56 +117,59 @@ export function WikiLayout({
         className={`wiki-rail${collapsed ? " collapsed" : ""}`}
         aria-label="Wiki table of contents"
       >
-        {collapsed ? (
-          <div className="wiki-rail-collapsed-bar">
-            <button
-              type="button"
-              className="wiki-tree-act"
-              onClick={toggleCollapsed}
-              title="Expand Wiki Docs sidebar"
-              aria-label="Expand Wiki Docs sidebar"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+        <div className="wiki-rail-scroll">
+          {collapsed ? (
+            <div className="wiki-rail-collapsed-bar">
+              <button
+                type="button"
+                className="wiki-tree-act"
+                onClick={toggleCollapsed}
+                title="Expand Wiki Docs sidebar"
+                aria-label="Expand Wiki Docs sidebar"
               >
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <line x1="9" y1="3" x2="9" y2="21" />
-                <path d="M13 9l3 3-3 3" />
-              </svg>
-            </button>
-            <span
-              className="wiki-rail-collapsed-label"
-              onClick={toggleCollapsed}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  toggleCollapsed();
-                }
-              }}
-            >
-              Wiki Docs
-            </span>
-          </div>
-        ) : (
-          <TreeNav tree={tree} onCollapse={toggleCollapsed} />
-        )}
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                  <path d="M13 9l3 3-3 3" />
+                </svg>
+              </button>
+              <span
+                className="wiki-rail-collapsed-label"
+                onClick={toggleCollapsed}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleCollapsed();
+                  }
+                }}
+              >
+                Wiki Docs
+              </span>
+            </div>
+          ) : (
+            <TreeNav tree={tree} onCollapse={toggleCollapsed} />
+          )}
+        </div>
+
         {!collapsed && (
           <div
             className="wiki-rail-resize"
             role="separator"
             aria-orientation="vertical"
-            aria-label="Resize Wiki Docs sidebar"
-            title="Drag to resize (double-click to reset)"
+            aria-label="Drag horizontally to resize Wiki Docs sidebar"
+            title="Drag horizontally to resize (double-click to reset)"
             tabIndex={0}
             onPointerDown={onResizeStart}
             onPointerMove={onResizeMove}

@@ -30,6 +30,7 @@ export async function GET(
       id: true,
       visibility: true,
       instituteNetworkOnly: true,
+      showActivity: true,
       allowedRoles: true,
       allowedUsers: true,
       status: true,
@@ -37,9 +38,9 @@ export async function GET(
   });
   if (!page) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  // Anyone who may READ the page may see its activity (who changed it);
-  // only the App Admin gets the content of each version and the diffs.
+  // Anyone who may READ the page may see its activity (only when showActivity is enabled or App Admin).
   if (!canViewPage(page, v, onInstituteNetwork)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!page.showActivity && v.role !== "ADMIN") return NextResponse.json({ error: "forbidden" }, { status: 403 });
   const isAdmin = v.role === "ADMIN";
 
   const versions = await prisma.wikiPageVersion.findMany({
